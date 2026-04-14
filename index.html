@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Folio — 나만의 사진첩</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<header class="navbar">
+  <div class="nav-left">
+    <button class="hamburger" id="sidebarToggle">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="8" fill="#6366f1"/>
+        <path d="M6 20L10.5 13L14 17L17.5 11L22 20H6Z" fill="white" opacity="0.9"/>
+        <circle cx="10" cy="10" r="2.5" fill="white"/>
+      </svg>
+      <span>Folio</span>
+    </div>
+  </div>
+
+  <div class="search-bar">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" id="searchInput" placeholder="사진, 앨범, 태그 검색..." />
+  </div>
+
+  <div class="nav-right">
+    <button class="btn-icon" id="viewToggle" title="뷰 전환">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+      </svg>
+    </button>
+    <button class="btn-primary" id="uploadBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      업로드
+    </button>
+  </div>
+</header>
+
+<!-- ===== LAYOUT ===== -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <button class="nav-item active" data-filter="all">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+          </svg>
+          모든 사진
+          <span class="badge" id="totalBadge">0</span>
+        </button>
+        <button class="nav-item" data-filter="timeline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          타임라인
+        </button>
+        <button class="nav-item" data-filter="map">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          지도로 보기
+        </button>
+        <button class="nav-item" data-filter="favorites">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          즐겨찾기
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="section-title">
+          앨범
+          <button class="add-album-btn" id="addAlbumBtn" title="앨범 추가">+</button>
+        </div>
+        <div id="albumList" class="album-list"></div>
+      </div>
+
+      <div class="nav-section">
+        <div class="section-title">태그</div>
+        <div class="tags-list" id="tagsList"></div>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="storage-info">
+        <div class="storage-label">
+          <span>저장 공간</span>
+          <span class="storage-used" id="storageUsed">0 MB / 5 GB</span>
+        </div>
+        <div class="storage-bar">
+          <div class="storage-fill" id="storageFill" style="width: 12%"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content" id="mainContent">
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <h2 class="page-title" id="pageTitle">모든 사진</h2>
+        <span class="photo-count" id="photoCount"></span>
+      </div>
+      <div class="toolbar-right">
+        <div class="sort-select-wrap">
+          <select id="sortSelect" class="sort-select">
+            <option value="date-desc">최신순</option>
+            <option value="date-asc">오래된순</option>
+            <option value="name">이름순</option>
+          </select>
+        </div>
+        <div class="year-filters" id="yearFilters"></div>
+        <button class="btn-slideshow" id="slideshowBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          슬라이드쇼
+        </button>
+        <button class="btn-select-mode" id="selectModeBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="9 11 12 14 22 4"/>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          선택
+        </button>
+      </div>
+    </div>
+
+    <!-- 다중 선택 일괄 작업 바 -->
+    <div class="bulk-action-bar hidden" id="bulkActionBar">
+      <span class="bulk-count" id="bulkCount">0장 선택됨</span>
+      <div class="bulk-btns">
+        <button class="bulk-btn bulk-select-all" id="bulkSelectAll">전체 선택</button>
+        <button class="bulk-btn bulk-delete" id="bulkDelete" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          </svg>
+          삭제
+        </button>
+        <button class="bulk-btn bulk-cancel" id="bulkCancel">취소</button>
+      </div>
+    </div>
+
+    <!-- GALLERY GRID -->
+    <div class="gallery-container" id="galleryContainer">
+      <div class="masonry-grid" id="masonryGrid"></div>
+    </div>
+
+    <!-- TIMELINE VIEW -->
+    <div class="timeline-view hidden" id="timelineView"></div>
+
+    <!-- MAP VIEW PLACEHOLDER -->
+    <div class="map-placeholder hidden" id="mapView">
+      <div class="map-placeholder-inner">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.5">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        <h3>지도 보기</h3>
+        <p>GPS 정보가 포함된 사진을 지도에서 확인하세요<br/>(Google Maps API 연동 시 활성화됩니다)</p>
+      </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="empty-state hidden" id="emptyState">
+      <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#c7d2fe" stroke-width="1">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+      <h3>사진이 없습니다</h3>
+      <p>우측 상단 <strong>업로드</strong> 버튼으로 사진을 추가해보세요</p>
+      <button class="btn-primary" onclick="document.getElementById('uploadBtn').click()">첫 사진 업로드</button>
+    </div>
+  </main>
+</div>
+
+<!-- ===== LIGHTBOX ===== -->
+<div class="lightbox hidden" id="lightbox">
+  <div class="lightbox-overlay" id="lightboxOverlay"></div>
+  <div class="lightbox-container">
+    <button class="lb-close" id="lbClose">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+    <button class="lb-nav lb-prev" id="lbPrev">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+    <div class="lb-image-wrap">
+      <img id="lbImage" src="" alt="" />
+    </div>
+    <button class="lb-nav lb-next" id="lbNext">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    </button>
+    <div class="lb-info">
+      <div class="lb-info-main">
+        <!-- 제목 (보기/편집 모드) -->
+        <div class="lb-title-wrap">
+          <h3 id="lbTitle"></h3>
+          <button class="lb-edit-title-btn" id="lbEditTitleBtn" title="제목 수정">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </button>
+          <div class="lb-title-edit hidden" id="lbTitleEdit">
+            <input type="text" id="lbTitleInput" class="lb-title-input" maxlength="40" />
+            <button class="lb-title-save" id="lbTitleSave">저장</button>
+            <button class="lb-title-cancel" id="lbTitleCancel">취소</button>
+          </div>
+        </div>
+
+        <!-- 날짜/앨범 메타 -->
+        <div class="lb-meta" id="lbMeta"></div>
+
+        <!-- 태그 편집 -->
+        <div class="lb-tags-wrap" id="lbTagsWrap">
+          <div class="lb-tags-list" id="lbTagsList"></div>
+          <div class="lb-tag-add" id="lbTagAdd">
+            <input type="text" id="lbTagInput" class="lb-tag-input" placeholder="태그 추가..." maxlength="12" />
+            <button class="lb-tag-confirm" id="lbTagConfirm">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lb-actions">
+        <button class="lb-action-btn" id="lbFavorite" title="즐겨찾기">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+        <button class="lb-action-btn" id="lbShare" title="공유">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+        </button>
+        <button class="lb-action-btn" id="lbDownload" title="다운로드">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+        <button class="lb-action-btn lb-comment-btn" id="lbCommentBtn" title="댓글">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="lb-comment-badge hidden" id="lbCommentBadge">0</span>
+        </button>
+        <button class="lb-action-btn lb-cover-btn" id="lbCoverBtn" title="앨범 커버로 설정">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+        </button>
+        <button class="lb-action-btn lb-slideshow-btn" id="lbSlideshowBtn" title="슬라이드쇼 시작">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+        </button>
+        <button class="lb-action-btn lb-delete-btn" id="lbDelete" title="삭제">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6"/><path d="M14 11v6"/>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="lb-counter" id="lbCounter"></div>
+    <div class="lb-comments-panel" id="lbCommentsPanel">
+      <div class="lb-cp-header">
+        <h4>댓글 <span id="lbCpCount">0</span></h4>
+        <button class="lb-cp-close-btn" id="lbCpClose">✕</button>
+      </div>
+      <div class="lb-cp-list" id="lbCpList"></div>
+      <div class="lb-cp-footer">
+        <input type="text" id="lbCpInput" placeholder="댓글을 입력하세요..." maxlength="100" />
+        <button class="lb-cp-submit" id="lbCpSubmit">등록</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SHARE MODAL ===== -->
+<div class="modal hidden" id="shareModal">
+  <div class="modal-overlay" id="shareModalOverlay"></div>
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <h2>공유하기</h2>
+      <button class="modal-close" id="shareModalClose">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="share-preview" id="sharePreview">
+      <img id="shareThumb" src="" alt="" />
+      <span id="sharePhotoTitle"></span>
+    </div>
+    <div class="share-platforms">
+      <!-- 카카오톡 -->
+      <button class="share-btn share-kakao" id="shareKakao">
+        <div class="share-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="#3A1D1D">
+            <path d="M12 3C6.477 3 2 6.477 2 10.8c0 2.747 1.643 5.168 4.121 6.607L5.09 21l4.408-2.377A11.16 11.16 0 0 0 12 18.6c5.523 0 10-3.477 10-7.8S17.523 3 12 3z"/>
+          </svg>
+        </div>
+        <span>카카오톡</span>
+      </button>
+
+      <!-- 인스타그램 -->
+      <button class="share-btn share-insta" id="shareInsta">
+        <div class="share-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <rect x="2" y="2" width="20" height="20" rx="5"/>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+          </svg>
+        </div>
+        <span>인스타그램</span>
+      </button>
+
+      <!-- 문자 -->
+      <button class="share-btn share-sms" id="shareSms">
+        <div class="share-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <span>문자</span>
+      </button>
+
+      <!-- 링크 복사 -->
+      <button class="share-btn share-copy" id="shareCopy">
+        <div class="share-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </div>
+        <span>링크 복사</span>
+      </button>
+    </div>
+
+    <div class="share-link-box">
+      <input type="text" id="shareLinkInput" class="share-link-input" readonly />
+      <button class="share-link-copy-btn" id="shareLinkCopyBtn">복사</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== UPLOAD MODAL ===== -->
+<div class="modal hidden" id="uploadModal">
+  <div class="modal-overlay" id="modalOverlay"></div>
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>사진 업로드</h2>
+      <button class="modal-close" id="modalClose">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drop-zone" id="dropZone">
+      <div class="drop-zone-inner">
+        <div class="drop-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+        </div>
+        <p class="drop-main">사진을 여기에 끌어다 놓으세요</p>
+        <p class="drop-sub">또는</p>
+        <label class="btn-outline" for="fileInput">
+          파일 선택
+          <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        </label>
+        <p class="drop-hint">JPG, PNG, HEIC, WebP · 최대 50MB</p>
+      </div>
+    </div>
+
+    <div class="upload-preview" id="uploadPreview"></div>
+
+    <div class="modal-footer">
+      <div class="album-select-wrap">
+        <label>앨범 선택 (선택사항)</label>
+        <select id="uploadAlbumSelect">
+          <option value="">앨범 없음</option>
+        </select>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-ghost" id="cancelUpload">취소</button>
+        <button class="btn-primary" id="confirmUpload" disabled>업로드</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ALBUM MODAL ===== -->
+<div class="modal hidden" id="albumModal">
+  <div class="modal-overlay" id="albumModalOverlay"></div>
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <h2 id="albumModalTitle">새 앨범 만들기</h2>
+      <button class="modal-close" id="albumModalClose">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <label class="form-label">앨범 이름</label>
+      <input type="text" id="albumNameInput" class="form-input" placeholder="예: 제주도 여행" maxlength="30" />
+      <div class="emoji-picker">
+        <span class="emoji-label">아이콘 선택</span>
+        <div class="emoji-options" id="emojiOptions"></div>
+      </div>
+    </div>
+    <div class="album-delete-confirm" id="albumDeleteConfirm"></div>
+    <div class="modal-footer">
+      <div class="modal-btns">
+        <button class="btn-ghost" id="cancelAlbum">취소</button>
+        <button class="btn-primary" id="confirmAlbum">만들기</button>
+        <button class="btn-danger hidden" id="deleteAlbumBtn">앨범 삭제</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+
+<!-- ===== SLIDESHOW ===== -->
+<div class="slideshow-view hidden" id="slideshowView">
+  <div class="ss-progress-bar"><div class="ss-progress-fill" id="ssProgressFill"></div></div>
+  <button class="ss-close" id="ssClose">✕</button>
+  <button class="ss-nav ss-prev" id="ssPrev">‹</button>
+  <div class="ss-img-wrap">
+    <img id="ssImg" src="" alt="" />
+    <div class="ss-caption">
+      <h3 id="ssTitle"></h3>
+      <div class="ss-caption-meta" id="ssCaptionMeta"></div>
+    </div>
+  </div>
+  <button class="ss-nav ss-next" id="ssNext">›</button>
+  <div class="ss-controls">
+    <button class="ss-ctrl-btn" id="ssPausePlay">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" id="ssPausePlayIcon">
+        <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+      </svg>
+    </button>
+    <select id="ssSpeed" class="ss-speed-select">
+      <option value="2000">2초</option>
+      <option value="4000" selected>4초</option>
+      <option value="6000">6초</option>
+      <option value="10000">10초</option>
+    </select>
+    <span class="ss-counter" id="ssCounter">1 / 1</span>
+  </div>
+</div>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-inner">
+    <div class="loading-logo">
+      <svg width="48" height="48" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="8" fill="#6366f1"/>
+        <path d="M6 20L10.5 13L14 17L17.5 11L22 20H6Z" fill="white" opacity="0.9"/>
+        <circle cx="10" cy="10" r="2.5" fill="white"/>
+      </svg>
+      <span>Folio</span>
+    </div>
+    <div class="loading-spinner"></div>
+    <p id="loadingMsg">데이터를 불러오는 중...</p>
+  </div>
+</div>
+
+<!-- ===== DB STATUS BADGE ===== -->
+<div class="db-status hidden" id="dbStatus"></div>
+
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
